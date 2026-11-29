@@ -10,12 +10,19 @@ type Pergunta = {
   options: string[] | null;
 };
 
+type Artista = {
+  nome: string;
+  bio: string | null;
+  link: string | null;
+};
+
 export default function FormularioPublicoPage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
 
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
+  const [artista, setArtista] = useState<Artista | null>(null);
   const [perguntas, setPerguntas] = useState<Pergunta[]>([]);
   const [nome, setNome] = useState("");
   const [respostas, setRespostas] = useState<Record<string, string>>({});
@@ -36,6 +43,7 @@ export default function FormularioPublicoPage() {
       const dados = await res.json();
       setTitulo(dados.titulo);
       setDescricao(dados.descricao ?? "");
+      setArtista(dados.artista ?? null);
       setPerguntas(dados.perguntas);
       setCarregando(false);
     }
@@ -92,7 +100,8 @@ export default function FormularioPublicoPage() {
             Respostas enviadas!
           </h1>
           <p className="text-slate-600">
-            Obrigado! O artista já recebeu as suas informações.
+            Obrigado! {artista ? artista.nome : "O artista"} já recebeu as suas
+            informações.
           </p>
         </div>
       </main>
@@ -105,6 +114,26 @@ export default function FormularioPublicoPage() {
   return (
     <main className="min-h-screen bg-slate-50 p-4">
       <form onSubmit={enviar} className="max-w-xl mx-auto space-y-4">
+        {artista && (
+          <div className="bg-white rounded-2xl shadow p-4 space-y-1">
+            <p className="text-sm text-slate-500">Briefing de</p>
+            <p className="text-lg font-semibold text-slate-800">
+              {artista.nome}
+            </p>
+            {artista.bio && <p className="text-slate-600">{artista.bio}</p>}
+            {artista.link && (
+              <a
+                href={artista.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-blue-600 underline break-all"
+              >
+                {artista.link}
+              </a>
+            )}
+          </div>
+        )}
+
         <div className="bg-white rounded-2xl shadow p-4 space-y-1">
           <h1 className="text-2xl font-bold text-slate-800">{titulo}</h1>
           {descricao && <p className="text-slate-600">{descricao}</p>}

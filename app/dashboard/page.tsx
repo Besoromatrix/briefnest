@@ -20,6 +20,7 @@ export default function DashboardPage() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [copiado, setCopiado] = useState("");
+  const [excluindo, setExcluindo] = useState("");
 
   useEffect(() => {
     async function carregar() {
@@ -62,6 +63,25 @@ export default function DashboardPage() {
     setTimeout(() => setCopiado(""), 2000);
   }
 
+  async function excluir(b: Briefing) {
+    const confirmou = window.confirm(
+      `Excluir o briefing "${b.title}"?\n\nIsso apaga também todas as respostas recebidas e o link deixa de funcionar. Não dá para desfazer.`
+    );
+    if (!confirmou) return;
+
+    setErro("");
+    setExcluindo(b.id);
+    const supabase = createClient();
+    const { error } = await supabase.from("briefings").delete().eq("id", b.id);
+    setExcluindo("");
+
+    if (error) {
+      setErro("Não foi possível excluir o briefing. Tente de novo.");
+      return;
+    }
+    setBriefings((atual) => atual.filter((x) => x.id !== b.id));
+  }
+
   if (carregando) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -78,12 +98,20 @@ export default function DashboardPage() {
             <h1 className="text-2xl font-bold text-slate-800">Meus briefings</h1>
             <p className="text-sm text-slate-600">Olá, {email}</p>
           </div>
-          <button
-            onClick={sair}
-            className="text-sm text-slate-600 underline hover:text-slate-800"
-          >
-            Sair
-          </button>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/perfil"
+              className="text-sm text-slate-600 underline hover:text-slate-800"
+            >
+              Meu perfil
+            </Link>
+            <button
+              onClick={sair}
+              className="text-sm text-slate-600 underline hover:text-slate-800"
+            >
+              Sair
+            </button>
+          </div>
         </header>
 
         <Link
@@ -116,7 +144,7 @@ export default function DashboardPage() {
                     {total} {total === 1 ? "resposta" : "respostas"}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                   <button
                     onClick={() => copiarLink(b.public_slug)}
                     className="text-sm border border-slate-300 rounded-lg px-3 py-1 text-slate-700 hover:bg-slate-100"
@@ -129,6 +157,13 @@ export default function DashboardPage() {
                   >
                     Abrir
                   </Link>
+                  <button
+                    onClick={() => excluir(b)}
+                    disabled={excluindo === b.id}
+                    className="text-sm border border-slate-300 rounded-lg px-3 py-1 text-red-600 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    {excluindo === b.id ? "Excluindo..." : "Excluir"}
+                  </button>
                 </div>
               </li>
             );

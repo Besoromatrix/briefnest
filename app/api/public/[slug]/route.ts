@@ -3,14 +3,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Contexto = { params: Promise<{ slug: string }> };
 
-// GET: devolve o briefing e as perguntas ativas (para montar o formulário)
+// GET: devolve o briefing, as perguntas ativas e o perfil público do artista
 export async function GET(_req: Request, { params }: Contexto) {
   const { slug } = await params;
   const supabase = createAdminClient();
 
   const { data: briefing } = await supabase
     .from("briefings")
-    .select("id, title, description")
+    .select("id, title, description, user_id")
     .eq("public_slug", slug)
     .maybeSingle();
 
@@ -28,10 +28,23 @@ export async function GET(_req: Request, { params }: Contexto) {
     .eq("is_active", true)
     .order("position");
 
+  // Só nome, bio e link saem daqui. O e-mail nunca é enviado.
+  const { data: perfil } = await supabase
+    .from("profiles")
+    .select("display_name, bio, link")
+    .eq("id", briefing.user_id)
+    .maybeSingle();
+
+  const linkSeguro =
+    perfil?.link && /^https?:\/\//i.test(perfil.link) ? perfil.link : null;
+
   return NextResponse.json({
     titulo: briefing.title,
     descricao: briefing.description,
     perguntas: perguntas ?? [],
+    artista: perfil?.display_name
+      ? { nome: perfil.display_name, bio: perfil.bio, link: linkSeguro }
+      : null,
   });
 }
 
